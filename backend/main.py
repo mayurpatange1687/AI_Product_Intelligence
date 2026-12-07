@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel, Field
 from backend.ai_agent import answer_product_question
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 # Create FastAPI application
 app = FastAPI(
@@ -20,13 +22,17 @@ app = FastAPI(
 # 1. Home endpoint
 # ---------------------------------
 
-@app.get("/")
-def home():
 
-    return {
-        "message": "Welcome to AI Product Intelligence API",
-        "status": "Running"
-    }
+@app.get("/")
+def serve_dashboard():
+
+    frontend_file = (
+        Path(__file__).resolve().parent.parent
+        / "frontend"
+        / "index.html"
+    )
+
+    return FileResponse(frontend_file)
 
 
 # ---------------------------------
