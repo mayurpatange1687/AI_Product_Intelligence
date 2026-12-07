@@ -1,0 +1,910 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Product Intelligence</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #202938;
+        }
+
+        header {
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin-bottom: 5px;
+        }
+
+        .muted {
+            color: #687386;
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #0000000a;
+        }
+
+        .kpi-value {
+            font-size: 27px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            padding: 11px;
+            border: 1px solid #d5dbe5;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        button {
+            cursor: pointer;
+            background: #2457d6;
+            color: white;
+            border: none;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .products {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .product img {
+            width: 100%;
+            height: 150px;
+            object-fit: contain;
+        }
+
+        .product h3 {
+            font-size: 16px;
+        }
+
+        .product p {
+            font-size: 14px;
+        }
+
+        .product button {
+            margin-top: 8px;
+        }
+
+/* AI Assistant */
+
+.ai-panel {
+    margin-top: 25px;
+    margin-bottom: 25px;
+}
+
+.ai-description {
+    color: #687386;
+    margin-bottom: 15px;
+}
+
+.ai-input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#aiQuestion {
+    width: 100%;
+    min-height: 90px;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #d5dbe5;
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    resize: vertical;
+}
+
+#askAIButton {
+    width: fit-content;
+    min-width: 150px;
+}
+
+#aiAnswer {
+    margin-top: 20px;
+    padding: 16px;
+    background: #f4f7ff;
+    border: 1px solid #dce5ff;
+    border-radius: 8px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    display: none;
+}
+
+#aiLoading {
+    display: none;
+    color: #2457d6;
+    margin-top: 12px;
+}
+
+#aiError {
+    display: none;
+    color: #c62828;
+    margin-top: 12px;
+}
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e5e8ee;
+        }
+
+        .status {
+            margin-bottom: 15px;
+            color: #16834b;
+        }
+
+        @media(max-width: 800px) {
+            .kpis {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .kpis {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>AI Product Intelligence</h1>
+    <p class="muted">Live product analytics and comparison dashboard</p>
+    <div id="status" class="status">Loading product data...</div>
+</header>
+
+<section class="kpis">
+    <div class="card">
+        <div class="muted">Total Products</div>
+        <div class="kpi-value" id="totalProducts">-</div>
+    </div>
+
+    <div class="card">
+        <div class="muted">Average Price (USD)</div>
+        <div class="kpi-value" id="averagePrice">-</div>
+    </div>
+
+    <div class="card">
+        <div class="muted">Average Rating</div>
+        <div class="kpi-value" id="averageRating">-</div>
+    </div>
+
+    <div class="card">
+        <div class="muted">Total Stock</div>
+        <div class="kpi-value" id="totalStock">-</div>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Product Explorer</h2>
+
+<button onclick="downloadReport()">
+    Download Product Report
+</button>
+
+    <div class="filters">
+        <input id="search" placeholder="Search products...">
+
+        <select id="category">
+            <option value="">All Categories</option>
+        </select>
+
+        <input id="maxPrice" type="number"
+               min="0" placeholder="Maximum price (USD)">
+
+        <select id="sortBy">
+            <option value="default">Default Sorting</option>
+            <option value="priceLow">Price: Low to High</option>
+            <option value="priceHigh">Price: High to Low</option>
+            <option value="ratingHigh">Rating: High to Low</option>
+            <option value="name">Product Name: A to Z</option>
+        </select>
+
+        <select id="minRating">
+            <option value="0">All Ratings</option>
+            <option value="3">3+ Stars</option>
+            <option value="4">4+ Stars</option>
+            <option value="4.5">4.5+ Stars</option>
+        </select>
+
+        <button onclick="applyFilters()">Apply Filters</button>
+        <button onclick="resetFilters()">Reset</button>
+    </div>
+
+    <p id="resultCount" class="muted"></p>
+
+    <div id="products" class="products"></div>
+
+<div style="margin-top:20px; display:flex; gap:10px;
+            align-items:center;">
+    <button onclick="previousPage()">Previous</button>
+
+    <span id="pageInfo">Page 1</span>
+
+    <button onclick="nextPage()">Next</button>
+</div>
+
+</section>
+
+<section class="content">
+    <div class="panel">
+        <h2>Products by Category</h2>
+        <canvas id="categoryChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Average Rating by Category</h2>
+        <canvas id="ratingChart"></canvas>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Product Comparison</h2>
+    <p class="muted">Select products above and compare them here.</p>
+    <div id="comparison">No products selected.</div>
+</section>
+
+
+<section class="panel ai-panel">
+
+    <h2>AI Product Intelligence Assistant</h2>
+
+    <p class="ai-description">
+        Ask questions about products, prices, ratings,
+        discounts, stock and recommendations.
+    </p>
+
+    <div class="ai-input-area">
+
+        <textarea
+            id="aiQuestion"
+            placeholder="Example: Find the top 5 highest-rated products and show their prices."
+            maxlength="1000"
+        ></textarea>
+
+        <button
+            id="askAIButton"
+            onclick="askAI()"
+        >
+            Ask AI Assistant
+        </button>
+
+    </div>
+
+    <div id="aiLoading">
+        AI is analysing your product catalog. Please wait...
+    </div>
+
+    <div id="aiError"></div>
+
+    <div id="aiAnswer"></div>
+
+</section>
+
+
+<script>
+    let allProducts = [];
+    let filteredProducts = [];
+    let selectedProducts = [];
+    let categoryChart = null;
+    let ratingChart = null;
+
+    let currentPage = 1;
+    const pageSize = 12;
+
+    const API_URL = "";
+
+    async function loadProducts() {
+        try {
+            const response = await fetch(
+                `${API_URL}/products`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve products");
+            }
+
+            const data = await response.json();
+
+            allProducts = Array.isArray(data)
+                ? data
+                : (data.products || []);
+
+            filteredProducts = [...allProducts];
+
+            console.log("Total products loaded:", allProducts.length);
+            console.log("First product:", allProducts[0]);
+
+            loadCategories();
+            updateDashboard();
+
+            document.getElementById("status").textContent =
+                "Live product data loaded successfully.";
+
+        } catch (error) {
+            document.getElementById("status").textContent =
+                "Error loading products: " + error.message;
+        }
+    }
+
+    function loadCategories() {
+        const categories = [
+            ...new Set(allProducts.map(p => p.category).filter(Boolean))
+        ].sort();
+
+        const dropdown = document.getElementById("category");
+
+        categories.forEach(category => {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = category;
+            dropdown.appendChild(option);
+        });
+    }
+
+    function applyFilters() {
+        const search = document.getElementById("search")
+            .value.toLowerCase();
+
+        const category = document.getElementById("category").value;
+
+        const maxPrice = document.getElementById("maxPrice").value;
+
+        const minRating = Number(
+            document.getElementById("minRating").value
+        );
+
+        filteredProducts = allProducts.filter(product => {
+            const matchesSearch =
+                (product.title || "").toLowerCase().includes(search) ||
+                (product.brand || "").toLowerCase().includes(search);
+
+            const matchesCategory =
+                !category || product.category === category;
+
+            const matchesPrice =
+                !maxPrice || Number(product.price) <= Number(maxPrice);
+
+            const matchesRating =
+                Number(product.rating || 0) >= minRating;
+
+            return matchesSearch &&
+                matchesCategory &&
+                matchesPrice &&
+                matchesRating;
+        });
+
+        currentPage = 1;
+
+        const sortBy = document.getElementById("sortBy").value;
+
+        if (sortBy === "priceLow") {
+            filteredProducts.sort((a, b) => a.price - b.price);
+        }
+
+        if (sortBy === "priceHigh") {
+            filteredProducts.sort((a, b) => b.price - a.price);
+        }
+
+        if (sortBy === "ratingHigh") {
+            filteredProducts.sort((a, b) => b.rating - a.rating);
+        }
+
+        if (sortBy === "name") {
+            filteredProducts.sort((a, b) =>
+                a.title.localeCompare(b.title)
+            );
+        }
+
+        updateDashboard();
+    }
+
+    function resetFilters() {
+        document.getElementById("sortBy").value = "default";
+        currentPage = 1;
+
+        document.getElementById("search").value = "";
+        document.getElementById("category").value = "";
+        document.getElementById("maxPrice").value = "";
+        document.getElementById("minRating").value = "0";
+
+        filteredProducts = [...allProducts];
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        const count = filteredProducts.length;
+
+        const avgPrice = count
+            ? filteredProducts.reduce((sum, p) =>
+                sum + Number(p.price || 0), 0) / count
+            : 0;
+
+        const avgRating = count
+            ? filteredProducts.reduce((sum, p) =>
+                sum + Number(p.rating || 0), 0) / count
+            : 0;
+
+        const stock = filteredProducts.reduce((sum, p) =>
+            sum + Number(p.stock || 0), 0);
+
+        document.getElementById("totalProducts").textContent = count;
+        document.getElementById("averagePrice").textContent =
+            "$" + avgPrice.toFixed(2);
+        document.getElementById("averageRating").textContent =
+            avgRating.toFixed(2) + " / 5";
+        document.getElementById("totalStock").textContent =
+            stock.toLocaleString();
+
+        document.getElementById("resultCount").textContent =
+            `Showing ${count} products`;
+
+        renderProducts();
+        renderCharts();
+        renderComparison();
+    }
+
+    function renderProducts() {
+
+    const container = document.getElementById("products");
+
+    container.innerHTML = "";
+
+    const startIndex = (currentPage - 1) * pageSize;
+
+    const pageProducts = filteredProducts.slice(
+        startIndex,
+        startIndex + pageSize
+    );
+
+    pageProducts.forEach(product => {
+
+        const item = document.createElement("div");
+
+        item.className = "card product";
+
+        const image = document.createElement("img");
+
+        image.src = product.thumbnail || "";
+        image.alt = product.title || "Product";
+        image.loading = "lazy";
+
+        const title = document.createElement("h3");
+        title.textContent = product.title || "";
+
+        const description = document.createElement("p");
+        description.textContent = product.description || "";
+
+        const details = document.createElement("p");
+
+        details.textContent =
+            `Price: $${Number(product.price).toFixed(2)} | ` +
+            `Rating: ${product.rating} ⭐`;
+
+        const stock = document.createElement("p");
+
+        stock.textContent = `Stock: ${product.stock}`;
+
+        const button = document.createElement("button");
+
+        const isSelected = selectedProducts.some(
+            p => p.id === product.id
+        );
+
+        button.textContent = isSelected
+            ? "Remove from comparison"
+            : "Compare product";
+
+        button.onclick = () => toggleComparison(product.id);
+
+        item.append(
+            image,
+            title,
+            description,
+            details,
+            stock,
+            button
+        );
+
+        container.appendChild(item);
+
+    });
+
+    const totalPages = Math.ceil(
+        filteredProducts.length / pageSize
+    );
+
+    document.getElementById("pageInfo").textContent =
+        `Page ${currentPage} of ${Math.max(totalPages, 1)}`;
+
+}
+    
+
+    function renderCharts() {
+        const categoryCounts = {};
+        const categoryRatings = {};
+
+        filteredProducts.forEach(product => {
+            const category = product.category || "Other";
+
+            categoryCounts[category] =
+                (categoryCounts[category] || 0) + 1;
+
+            if (!categoryRatings[category]) {
+                categoryRatings[category] = { total: 0, count: 0 };
+            }
+
+            categoryRatings[category].total += Number(product.rating || 0);
+            categoryRatings[category].count += 1;
+        });
+
+        const labels = Object.keys(categoryCounts);
+
+        if (categoryChart) categoryChart.destroy();
+
+        categoryChart = new Chart(
+            document.getElementById("categoryChart"),
+            {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "Number of Products",
+                        data: labels.map(name => categoryCounts[name])
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            }
+        );
+
+        if (ratingChart) ratingChart.destroy();
+
+        ratingChart = new Chart(
+            document.getElementById("ratingChart"),
+            {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "Average Rating",
+                        data: labels.map(name =>
+                            categoryRatings[name].total /
+                            categoryRatings[name].count
+                        )
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { min: 0, max: 5 }
+                    }
+                }
+            }
+        );
+    }
+
+    function toggleComparison(id) {
+        const existing = selectedProducts.findIndex(p => p.id === id);
+
+        if (existing >= 0) {
+            selectedProducts.splice(existing, 1);
+        } else {
+            const product = allProducts.find(p => p.id === id);
+
+            if (product) selectedProducts.push(product);
+        }
+
+        renderProducts();
+        renderComparison();
+    }
+
+    function renderComparison() {
+        const container = document.getElementById("comparison");
+
+        if (selectedProducts.length === 0) {
+            container.textContent = "No products selected.";
+            return;
+        }
+
+        const fields = [
+            ["Product", p => p.title],
+            ["Brand", p => p.brand || "N/A"],
+            ["Category", p => p.category],
+            ["Price (USD)", p => "$" + Number(p.price || 0).toFixed(2)],
+            ["Rating", p => p.rating],
+            ["Stock", p => p.stock],
+            ["Discount", p => (p.discountPercentage || 0) + "%"]
+        ];
+
+        const table = document.createElement("table");
+        const header = document.createElement("tr");
+
+        const firstHeader = document.createElement("th");
+        firstHeader.textContent = "Feature";
+        header.appendChild(firstHeader);
+
+        selectedProducts.forEach(product => {
+            const th = document.createElement("th");
+            th.textContent = product.title;
+            header.appendChild(th);
+        });
+
+        table.appendChild(header);
+
+        fields.forEach(([label, getter]) => {
+            const row = document.createElement("tr");
+            const heading = document.createElement("th");
+            heading.textContent = label;
+            row.appendChild(heading);
+
+            selectedProducts.forEach(product => {
+                const cell = document.createElement("td");
+                cell.textContent = getter(product) ?? "N/A";
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        container.replaceChildren(table);
+    }
+    
+    function previousPage() {
+
+    if (currentPage > 1) {
+        currentPage--;
+        updateDashboard();
+    }
+
+}
+
+function nextPage() {
+
+    const totalPages = Math.ceil(
+        filteredProducts.length / pageSize
+    );
+
+    if (currentPage < totalPages) {
+        currentPage++;
+        updateDashboard();
+    }
+
+}
+
+    function downloadReport() {
+
+    const headers = [
+        "ID",
+        "Product",
+        "Brand",
+        "Category",
+        "Price",
+        "Rating",
+        "Stock"
+    ];
+
+    const rows = filteredProducts.map(p => [
+        p.id,
+        p.title,
+        p.brand || "",
+        p.category,
+        p.price,
+        p.rating,
+        p.stock
+    ]);
+
+    const csv = [headers, ...rows]
+        .map(row =>
+            row.map(value =>
+                '"' + String(value ?? "").replace(/"/g, '""') + '"'
+            ).join(",")
+        )
+        .join("\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csv],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "product_intelligence_report.csv";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+}
+
+
+
+async function askAI() {
+
+    const questionInput = document.getElementById("aiQuestion");
+    const askButton = document.getElementById("askAIButton");
+
+    const answerBox = document.getElementById("aiAnswer");
+    const loadingBox = document.getElementById("aiLoading");
+    const errorBox = document.getElementById("aiError");
+
+    const question = questionInput.value.trim();
+
+    // Validate question
+    if (question.length < 3) {
+        errorBox.textContent =
+            "Please enter a question with at least 3 characters.";
+
+        errorBox.style.display = "block";
+        answerBox.style.display = "none";
+        return;
+    }
+
+    // Reset previous results
+    errorBox.style.display = "none";
+    answerBox.style.display = "none";
+    answerBox.replaceChildren();
+
+    loadingBox.style.display = "block";
+
+    askButton.disabled = true;
+    askButton.textContent = "Analysing...";
+
+    try {
+
+        const response = await fetch("/ask-ai", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+                body: JSON.stringify({
+
+                question: question,
+
+                selected_product_ids: selectedProducts.map(
+                    product => product.id
+                )
+
+            })
+
+
+        });
+
+        // Read API response safely
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            throw new Error(
+                "The server returned an invalid response."
+            );
+        }
+
+        // Handle API errors
+        if (!response.ok) {
+
+            throw new Error(
+                typeof data.detail === "string"
+                    ? data.detail
+                    : "Unable to get an AI response. HTTP " +
+                      response.status
+            );
+
+        }
+
+        // Display AI answer
+        answerBox.textContent =
+            data.answer || "No answer received from AI.";
+
+        answerBox.style.display = "block";
+
+        // Display response information
+        const info = document.createElement("div");
+
+        info.style.marginTop = "15px";
+        info.style.fontSize = "12px";
+        info.style.color = "#687386";
+
+        info.textContent =
+            "Model: " + (data.model || "AI Assistant") +
+            " | Products analysed: " +
+            (data.products_analyzed ?? "N/A");
+
+        answerBox.appendChild(info);
+
+    }
+
+    catch (error) {
+
+        errorBox.textContent =
+            "AI Error: " + error.message;
+
+        errorBox.style.display = "block";
+
+    }
+
+    finally {
+
+        loadingBox.style.display = "none";
+
+        askButton.disabled = false;
+        askButton.textContent = "Ask AI Assistant";
+
+    }
+
+}
+
+
+
+    loadProducts();
+</script>
+
+</body>
+</html>
